@@ -302,7 +302,10 @@ processes** (a supplier-onboarding process and an accounts-payable
 exception process built the same way), not on production data. They are
 reported in *The Open Decision Head: An Executive Briefing* (D. Tinholt,
 23 September 2026); the numbers below are copied from it and nothing is
-added. The metric is decision-class accuracy (share of checkpoints where
+added. The briefing was corrected on 2 January 2027:
+https://dinand.com/research/decision-head/executive/
+
+The metric is decision-class accuracy (share of checkpoints where
 the chosen class of next step was correct); the hosted service is the
 typed-question API this project's interface follows, reached through a
 third-party router.
@@ -310,18 +313,21 @@ third-party router.
 | Process, cases | Rule table | decisionhead | Hosted service |
 |---|---|---|---|
 | Onboarding, 800 held-out cases, first zero-shot head | 0.575 | **0.545** (below the rule table) | 0.540 |
-| Onboarding, 800 fresh cases, retrained head | 0.566 | 0.728 | not run |
-| Onboarding, 200-case harder set, retrained head | 0.565 | 0.739 | 0.536 |
+| Onboarding, 800 fresh cases, one yes/no question inside the rule table's own order | 0.566 (0.709 with one extra rule, replay) | 0.728 | not run |
+| Onboarding, 200-case harder set, same setup | 0.565 (0.705 with one extra rule, replay) | 0.739 | 0.536, in the first round's setup, so not comparable |
 | Accounts payable, two splits, open head | 0.648 / 0.638 | 0.650 / 0.659 (level with the rule table) | 0.636 / 0.622 |
 | Accounts payable, two splits, learned mode | 0.648 / 0.638 | 0.522 / 0.558 trained on onboarding only; 0.663 / 0.671 after training on 100 labelled cases of the new process | n/a |
 
 How the rows map to this package: the "first zero-shot head" is fast
 mode with no task-specific training, and the "learned mode" row is
-`mode: "learned"` trained with `python -m decisionhead.train`. The
-"retrained head" rows come from a second experimental round that the
-brief does not break down by mode, so do not expect a default install
-to reproduce them; measure on your own labelled cases
-(`docs/pilot.md`).
+`mode: "learned"` trained with `python -m decisionhead.train`. The rows
+of the second round are fast mode too, with the same model. Nothing was
+retrained: the service answered one yes/no question per open item, and
+the workflow used the answer inside the rule table's own order of steps.
+An earlier version of this file called that a retrained head. One extra
+rule in the table, "if a document of the required kind is on file, keep
+working with it", gives most of the gain without a model. Improve your
+rules first, then measure on your own labelled cases (`docs/pilot.md`).
 
 What the brief also reports, including the parts that do not favour this
 project:
@@ -331,8 +337,10 @@ project:
   inconclusive, and that head's calibration was poor (expected
   calibration error near 0.52 against a registered bar of 0.08).
 * On the second process the open head only matched the rule table,
-  and a learned head trained on the first process failed until it was
-  retrained on about a hundred cases of the new one.
+  and a learned head trained on the first process failed there. Trained
+  on a hundred cases of the new process it drew level. That is no safe
+  budget: on the first process, heads trained on a hundred cases ended
+  below the rule table on the harder set.
 * The hosted service is faster. It answered a single question in
   0.35 s; fast mode's median response time under load on the project's
   own hardware was 3.1 s (p90 4.8 s).
